@@ -172,9 +172,14 @@ export function ForensicVisualMetrics({ report }: ForensicVisualMetricsProps) {
   const boxH = aspect >= maxBoxW / maxBoxH ? Math.max(16, maxBoxW / aspect) : maxBoxH;
 
   // 3. Metadata & privacy bar chart
-  const exifCount = Object.keys(metadata_report.exif).length;
+  const exifCount = Object.keys(metadata_report.exif).filter(
+    (k) => !k.startsWith("Container:")
+  ).length;
   const xmpCount = Object.keys(metadata_report.xmp).length;
-  const iptcCount = Object.keys(metadata_report.iptc).length;
+  const iptcCount =
+    typeof metadata_report.iptc.photoshop_resource_blocks === "number"
+      ? metadata_report.iptc.photoshop_resource_blocks
+      : Object.keys(metadata_report.iptc).length;
   const tsCount = Object.keys(metadata_report.timestamps).length;
   const redactedCount =
     (metadata_report.privacy_indicators.gps_coordinates_redacted ? 1 : 0) +
