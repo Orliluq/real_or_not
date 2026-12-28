@@ -331,7 +331,7 @@ class DynamoDBAnalysisRepository(AnalysisRepository):
         return out
 
     def get_analysis(self, analysis_id: str) -> dict[str, Any] | None:
-        resp = self.table.get_item(Key={"analysis_id": analysis_id})
+        resp = self.table.get_item(Key={"analysis_id": analysis_id}, ConsistentRead=True)
         item = resp.get("Item")
         if not item:
             return None
