@@ -34,6 +34,7 @@ Parameters:
 
 Conditions:
   HasExternalHFSecret: !Not [!Equals [!Ref HFTokenSecretArn, '']]
+  CreateManagedHFSecret: !Equals [!Ref HFTokenSecretArn, '']
 
 Globals:
   Function:
@@ -137,7 +138,7 @@ Resources:
   # ----------------------------------------------------------------------------
   ManagedHFSecret:
     Type: AWS::SecretsManager::Secret
-    Condition: !Not [Condition: HasExternalHFSecret]
+    Condition: CreateManagedHFSecret
     Properties:
       Name: !Sub 'real-or-not/${Environment}/hf-token'
       Description: Hugging Face Inference Providers API token for REAL OR NOT?
