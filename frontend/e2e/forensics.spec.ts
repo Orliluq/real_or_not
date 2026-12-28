@@ -27,6 +27,37 @@ test.describe("REAL OR NOT? — End-to-End Forensics Lab", () => {
     await expect(
       page.getByRole("form", { name: "Image forensic upload form" }).getByRole("alert")
     ).toContainText("SVG files are rejected");
+
+    // Global footer copyright with Orli Dun credit
+    await expect(page.getByTestId("footer-copyright")).toContainText("Orli Dun");
+  });
+
+  test("switches EN/ES language, toggles dark/light mode, and persists preferences", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // Switch to Spanish
+    await page.getByTestId("lang-es").click();
+    await expect(page.getByText("¿Podemos confiar en lo que vemos?", { exact: true })).toBeVisible();
+    await expect(page.getByText("No solo mires. Investiga.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "ANALIZAR IMAGEN" })).toBeVisible();
+    await expect(page.getByTestId("footer-copyright")).toContainText("Desarrollado por Orli Dun");
+
+    // Switch to Dark mode
+    await page.getByTestId("theme-toggle").click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+
+    // Reload and verify persistence
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.getByText("¿Podemos confiar en lo que vemos?", { exact: true })).toBeVisible();
+
+    // Switch back to Light + English
+    await page.getByTestId("theme-toggle").click();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await page.getByTestId("lang-en").click();
+    await expect(page.getByText("Can we trust what we see?", { exact: true })).toBeVisible();
   });
 
   test("analyzes C.jpg without AI consent, expands details, copies SHA-256, exports JSON, and clears", async ({
@@ -42,9 +73,17 @@ test.describe("REAL OR NOT? — End-to-End Forensics Lab", () => {
     const dashboard = page.getByTestId("results-dashboard");
     await expect(dashboard).toBeVisible({ timeout: 30_000 });
 
+    // Verify visual metrics & charts panel rendered
+    await expect(page.getByTestId("visual-metrics-panel")).toBeVisible();
+    await expect(page.getByText("5-Layer Evidence Coverage")).toBeVisible();
+
     // Verify all 5 modules rendered with real backend results
     await expect(page.getByText("UNTRUSTED SIGNER", { exact: true })).toBeVisible();
-    await expect(page.getByText("Skipped (no consent)", { exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Experimental AI-Generated Image Detection" })
+        .getByText("Skipped (no consent)", { exact: true })
+    ).toBeVisible();
     await expect(page.getByText("WHAT THIS RESULT DOES NOT PROVE")).toBeVisible();
     await expect(page.getByText("Deleted from storage")).toBeVisible();
 
@@ -85,7 +124,11 @@ test.describe("REAL OR NOT? — End-to-End Forensics Lab", () => {
     await expect(
       page.getByText("Ateeqq/ai-vs-human-image-detector", { exact: true })
     ).toBeVisible();
-    await expect(page.getByText("Inference completed", { exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Experimental AI-Generated Image Detection" })
+        .getByText("Inference completed", { exact: true })
+    ).toBeVisible();
     await expect(
       page.getByText("Model signal consistent with non-synthetic imagery.", { exact: true })
     ).toBeVisible();
