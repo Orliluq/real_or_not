@@ -115,7 +115,7 @@ export function ForensicVisualMetrics({ report }: ForensicVisualMetricsProps) {
       tone: metadataTone,
       statusText:
         t.metadata.statuses[metadata_report.metadata_status] || metadata_report.metadata_status,
-      hasEvidence: metadata_report.metadata_status !== "absent",
+      hasEvidence: metadata_report.metadata_status !== "unavailable",
     },
     {
       key: "c2pa",
