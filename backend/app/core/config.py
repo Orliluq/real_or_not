@@ -64,17 +64,21 @@ class Settings(BaseSettings):
     hf_secret_arn: str = ""
 
     @model_validator(mode="after")
-    def _ensure_upload_token_secret(self) -> "Settings":
+    def _ensure_dev_upload_token_secret(self) -> "Settings":
+        if not self.upload_token_secret and self.app_env == "development" and self.storage_backend == "local":
+            self.upload_token_secret = secrets.token_urlsafe(32)
+        return self
+
+    def require_upload_token_secret(self) -> str:
+        """Return the HMAC secret for API upload tokens, failing fast if misconfigured outside local dev."""
         is_production_like = self.app_env != "development" or self.storage_backend == "aws"
         if not self.upload_token_secret:
-            if is_production_like:
-                raise ValueError(
-                    "UPLOAD_TOKEN_SECRET must be explicitly configured outside local development."
-                )
-            self.upload_token_secret = secrets.token_urlsafe(32)
-        elif is_production_like and len(self.upload_token_secret) < 32:
+            raise ValueError(
+                "UPLOAD_TOKEN_SECRET must be explicitly configured outside local development."
+            )
+        if is_production_like and len(self.upload_token_secret) < 32:
             raise ValueError("UPLOAD_TOKEN_SECRET must be at least 32 characters.")
-        return self
+        return self.upload_token_secret
 
     @property
     def cors_origins_list(self) -> list[str]:

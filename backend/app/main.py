@@ -11,6 +11,7 @@ from app.core.logging import configure_logging
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
+    cfg.require_upload_token_secret()
     configure_logging(cfg.log_level)
 
     app = FastAPI(

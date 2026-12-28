@@ -76,7 +76,7 @@ class LocalStorageAdapter(StorageAdapter):
                 "max_bytes": max_bytes,
                 "exp": exp_ts,
             },
-            self.settings.upload_token_secret,
+            self.settings.require_upload_token_secret(),
         )
         url = f"{self.settings.local_public_api_url.rstrip('/')}/v1/uploads/local/{upload_id}"
         fields = {
@@ -89,7 +89,7 @@ class LocalStorageAdapter(StorageAdapter):
     def save_local_upload(
         self, upload_id: str, policy_token: str, data: bytes
     ) -> str:
-        payload = verify_upload_token(policy_token, self.settings.upload_token_secret)
+        payload = verify_upload_token(policy_token, self.settings.require_upload_token_secret())
         if not payload or payload.get("upload_id") != upload_id:
             raise PermissionError("Invalid or expired upload policy.")
         max_bytes = int(payload.get("max_bytes", self.settings.max_upload_bytes))

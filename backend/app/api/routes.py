@@ -151,7 +151,7 @@ def presign_upload(
             "declared_size": body.file_size,
             "exp": int(time.time()) + expires_in + 60,
         },
-        settings.upload_token_secret,
+        settings.require_upload_token_secret(),
     )
 
     return PresignUploadResponse(
@@ -253,7 +253,7 @@ def create_analysis(
     queue: QueueAdapter = Depends(get_queue),
 ) -> CreateAnalysisResponse:
     """Verify upload ownership and object existence, create analysis record, and enqueue worker job."""
-    token_data = verify_upload_token(body.upload_token, settings.upload_token_secret)
+    token_data = verify_upload_token(body.upload_token, settings.require_upload_token_secret())
     if not token_data or token_data.get("upload_id") != body.upload_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
