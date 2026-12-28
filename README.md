@@ -224,6 +224,83 @@ E2E_BASE_URL=http://localhost:3000 npx playwright test
 
 ---
 
+## 🧭 Roadmap | ¿Hacia dónde evoluciona REAL OR NOT?
+
+**REAL OR NOT? no pretende quedarse en un detector de imágenes.** La visión es evolucionar hacia un laboratorio de confianza digital capaz de investigar la procedencia, integridad y posibles manipulaciones de diferentes tipos de contenido multimedia.
+La versión actual (Laboratorio v1.1) establece las bases técnicas: análisis de metadatos, verificación C2PA, integridad criptográfica, detección experimental mediante IA y generación de reportes transparentes.
+Pero esto es apenas el comienzo. 🔬
+El siguiente paso es ampliar las capacidades de investigación, incorporar nuevas fuentes de evidencia y explorar herramientas que permitan a creadores, periodistas, investigadores, organizaciones y usuarios comprender mejor qué están viendo.
+
+### 🚀 Próximas etapas
+
+| Etapa | Evolución | ¿Qué queremos construir? |
+|:---:|---|---|
+| 🔬 **02** | Advanced Image Forensics | Análisis de manipulación, comparación de imágenes, detección de alteraciones y nuevas técnicas de análisis forense. |
+| 🎥 **03** | Video Forensics | Análisis de videos por fotogramas, identificación de inconsistencias visuales, detección experimental de deepfakes y líneas de tiempo. |
+| 🎙️ **04** | Audio Forensics | Análisis de voces sintéticas, clonación de voz, espectrogramas y señales de manipulación de audio. |
+| 🔏 **05** | Creator Provenance | Explorar la creación, firma y preservación de credenciales C2PA para documentar la procedencia de contenido desde su origen. |
+| 🗂️ **06** | Evidence Workspace | Espacios de investigación, gestión de casos, comparación de evidencias, trazabilidad y generación de informes PDF. |
+| 🌐 **07** | Browser Extension & API | Investigar contenido directamente desde el navegador e integrar las capacidades del laboratorio en aplicaciones externas. |
+| 📱 **08** | Mobile Experience | Llevar el análisis de autenticidad digital a dispositivos Android e iOS. |
+| 🧠 **09** | Research & Benchmarking | Evaluar nuevos modelos, construir datasets de prueba, comparar detectores y documentar sus limitaciones. |
+| ☁️ **10** | Scalable Cloud Infrastructure | Explorar procesamiento multimedia avanzado, aceleración GPU, arquitecturas distribuidas y optimización de costos. |
+
+### 🧪 Líneas de investigación
+
+Además del desarrollo de funcionalidades, queremos explorar algunas preguntas:
+- ¿Qué tan confiables son los detectores de imágenes sintéticas frente a nuevos modelos generativos?
+- ¿Cómo cambia la detección después de comprimir, redimensionar o editar una imagen?
+- ¿Podemos preservar una cadena de procedencia verificable a través de diferentes plataformas?
+- ¿Cómo combinar evidencias criptográficas, metadatos y señales de IA sin generar conclusiones engañosas?
+- ¿Cómo hacer que la investigación forense digital sea más accesible para personas sin conocimientos técnicos?
+
+### 🛠️ Posibles evoluciones tecnológicas
+
+El crecimiento del proyecto podría incorporar nuevas herramientas y servicios:
+| Área | Tecnologías por explorar |
+|---|---|
+| Video processing | FFmpeg, OpenCV |
+| Audio analysis | librosa, PyTorch, modelos especializados de audio |
+| AI research | Hugging Face, PyTorch, nuevos modelos multimodales |
+| Content provenance | C2PA, Content Credentials |
+| Forensic analysis | OpenCV, técnicas de análisis de imagen y señales |
+| Cloud processing | AWS Step Functions, ECS, AWS Batch, GPU |
+| Evidence reports | PDF generation, report signing |
+| Integrations | REST API, browser extensions, mobile SDKs |
+
+Estas tecnologías son posibilidades de evolución, no funcionalidades que se consideren implementadas en la versión actual.
+
+### 💡 Una posible evolución del proyecto
+
+La visión a largo plazo contempla tres líneas complementarias:
+
+**1. REAL OR NOT? Community Edition**
+Un laboratorio accesible para experimentar, aprender e investigar señales de autenticidad digital.
+
+**2. REAL OR NOT? Research Lab**
+Un espacio abierto para evaluar modelos, compartir benchmarks, documentar vulnerabilidades y colaborar en investigación sobre contenido sintético y procedencia digital.
+
+**3. REAL OR NOT? Professional**
+Una posible evolución para organizaciones, medios de comunicación y equipos de investigación que necesiten flujos de trabajo especializados, integraciones API y gestión de evidencias.
+
+### 🤝 Construyamos juntos
+
+REAL OR NOT? es un proyecto experimental y abierto a nuevas ideas, colaboraciones y contribuciones.
+Nos interesa especialmente la participación de desarrolladores, investigadores de IA, especialistas en ciberseguridad, profesionales de medios digitales y personas que trabajan en autenticidad y verificación de contenidos.
+Puedes consultar las propuestas de evolución, prioridades técnicas y funcionalidades futuras en:
+
+📍 **[Consultar el ROADMAP completo →](ROADMAP.md)**
+Las etapas descritas representan una visión de evolución y están sujetas a investigación, validación técnica, disponibilidad de recursos y prioridades del proyecto. No constituyen fechas de lanzamiento ni compromisos de implementación.
+
+---
+
+**Vision**
+*The future of digital trust won't be built by a single algorithm.*
+*It will require evidence, transparency, collaboration and the ability to question what we see.*
+**REAL OR NOT? — Don't just look. Investigate.** 🔬
+
+---
+
 ## 📚 Documentación técnica
 - 🏗️ [Arquitectura](docs/ARCHITECTURE.md)
 - 🤖 [Evaluación y benchmark real de modelos](docs/MODEL_EVALUATION.md)
