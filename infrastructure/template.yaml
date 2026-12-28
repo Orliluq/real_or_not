@@ -1,0 +1,306 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  REAL OR NOT? — Digital Forensics & Content Authenticity Laboratory.
+  Serverless architecture: Private S3 + Presigned POST + SQS + DLQ +
+  API Lambda (FastAPI/Mangum) + Worker Lambda Container (c2patool v0.29.1) + DynamoDB (TTL).
+
+Parameters:
+  Environment:
+    Type: String
+    Default: staging
+    AllowedValues:
+      - staging
+      - prod
+  FrontendOrigin:
+    Type: String
+    Default: http://localhost:3000
+    Description: Allowed CORS origin for the Next.js frontend.
+  UploadTokenSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: HMAC signing secret for short-lived upload ownership tokens.
+  HFModelId:
+    Type: String
+    Default: Ateeqq/ai-vs-human-image-detector
+  HFModelVersion:
+    Type: String
+    Default: 60e8240691
+  HFTokenSecretArn:
+    Type: String
+    Default: ''
+    Description: Optional existing Secrets Manager ARN holding HF_TOKEN.
+
+Conditions:
+  HasExternalHFSecret: !Not [!Equals [!Ref HFTokenSecretArn, '']]
+
+Globals:
+  Function:
+    Tracing: Active
+    LoggingConfig:
+      LogFormat: JSON
+
+Resources:
+  # ----------------------------------------------------------------------------
+  # 1. Private S3 Upload Bucket (Block Public Access, SSE-S3, 24h fallback TTL)
+  # ----------------------------------------------------------------------------
+  UploadBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireAbandonedUploadsAfter24h
+            Status: Enabled
+            Prefix: uploads/
+            ExpirationInDays: 1
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - !Ref FrontendOrigin
+            AllowedMethods:
+              - POST
+            AllowedHeaders:
+              - '*'
+            MaxAge: 300
+
+  UploadBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref UploadBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EnforceTLSOnly
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt UploadBucket.Arn
+              - !Sub '${UploadBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': false
+
+  # ----------------------------------------------------------------------------
+  # 2. SQS Analysis Queue + Dead Letter Queue
+  # ----------------------------------------------------------------------------
+  AnalysisDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'real-or-not-analysis-dlq-${Environment}'
+      MessageRetentionPeriod: 604800 # 7 days
+      SqsManagedSseEnabled: true
+
+  AnalysisQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'real-or-not-analysis-queue-${Environment}'
+      VisibilityTimeout: 180
+      MessageRetentionPeriod: 86400
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt AnalysisDLQ.Arn
+        maxReceiveCount: 3
+
+  # ----------------------------------------------------------------------------
+  # 3. DynamoDB Analysis Table (On-Demand + 24h TTL)
+  # ----------------------------------------------------------------------------
+  AnalysisTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'real-or-not-analyses-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: analysis_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: analysis_id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  # ----------------------------------------------------------------------------
+  # 4. Secrets Manager placeholder (if external ARN not provided)
+  # ----------------------------------------------------------------------------
+  ManagedHFSecret:
+    Type: AWS::SecretsManager::Secret
+    Condition: !Not [Condition: HasExternalHFSecret]
+    Properties:
+      Name: !Sub 'real-or-not/${Environment}/hf-token'
+      Description: Hugging Face Inference Providers API token for REAL OR NOT?
+      SecretString: '{"HF_TOKEN":""}'
+
+  # ----------------------------------------------------------------------------
+  # 5. API Gateway HTTP API
+  # ----------------------------------------------------------------------------
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Environment
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref FrontendOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+          - X-Analysis-Token
+        MaxAge: 300
+
+  # ----------------------------------------------------------------------------
+  # 6. Lightweight FastAPI API Lambda
+  # ----------------------------------------------------------------------------
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'real-or-not-api-${Environment}'
+      Runtime: python3.12
+      CodeUri: ../backend/
+      Handler: app.main.handler
+      MemorySize: 512
+      Timeout: 20
+      Environment:
+        Variables:
+          APP_ENV: !Ref Environment
+          STORAGE_BACKEND: aws
+          QUEUE_BACKEND: aws
+          DB_BACKEND: aws
+          S3_UPLOAD_BUCKET: !Ref UploadBucket
+          SQS_ANALYSIS_QUEUE_URL: !Ref AnalysisQueue
+          DYNAMODB_ANALYSIS_TABLE: !Ref AnalysisTable
+          CORS_ALLOW_ORIGINS: !Ref FrontendOrigin
+          UPLOAD_TOKEN_SECRET: !Ref UploadTokenSecret
+          HF_MODEL_ID: !Ref HFModelId
+          HF_MODEL_VERSION: !Ref HFModelVersion
+          HF_SECRET_ARN: !If [HasExternalHFSecret, !Ref HFTokenSecretArn, !Ref ManagedHFSecret]
+      Policies:
+        - Statement:
+            - Sid: S3UploadPresignAndCheck
+              Effect: Allow
+              Action:
+                - s3:PutObject
+                - s3:GetObject
+                - s3:DeleteObject
+                - s3:HeadObject
+              Resource: !Sub '${UploadBucket.Arn}/uploads/*'
+            - Sid: SQSEnqueue
+              Effect: Allow
+              Action:
+                - sqs:SendMessage
+              Resource: !GetAtt AnalysisQueue.Arn
+            - Sid: DynamoDBApiAccess
+              Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:GetItem
+                - dynamodb:DeleteItem
+              Resource: !GetAtt AnalysisTable.Arn
+      Events:
+        ApiProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: ANY
+        ApiRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /
+            Method: ANY
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/real-or-not-api-${Environment}'
+      RetentionInDays: 14
+
+  # ----------------------------------------------------------------------------
+  # 7. Analysis Worker Lambda (Container Image with pinned c2patool v0.29.1)
+  # ----------------------------------------------------------------------------
+  WorkerFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: Dockerfile.worker
+      DockerContext: ../backend
+      DockerTag: v1.0.0
+    Properties:
+      FunctionName: !Sub 'real-or-not-worker-${Environment}'
+      PackageType: Image
+      MemorySize: 1536
+      Timeout: 120
+      Environment:
+        Variables:
+          APP_ENV: !Ref Environment
+          STORAGE_BACKEND: aws
+          QUEUE_BACKEND: aws
+          DB_BACKEND: aws
+          S3_UPLOAD_BUCKET: !Ref UploadBucket
+          DYNAMODB_ANALYSIS_TABLE: !Ref AnalysisTable
+          HF_MODEL_ID: !Ref HFModelId
+          HF_MODEL_VERSION: !Ref HFModelVersion
+          HF_SECRET_ARN: !If [HasExternalHFSecret, !Ref HFTokenSecretArn, !Ref ManagedHFSecret]
+      Policies:
+        - Statement:
+            - Sid: S3ReadAndCleanup
+              Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:DeleteObject
+              Resource: !Sub '${UploadBucket.Arn}/uploads/*'
+            - Sid: DynamoDBWorkerAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt AnalysisTable.Arn
+            - Sid: ReadHFSecret
+              Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource: !If [HasExternalHFSecret, !Ref HFTokenSecretArn, !Ref ManagedHFSecret]
+      Events:
+        SQSAnalysisTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt AnalysisQueue.Arn
+            BatchSize: 1
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+
+  WorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/real-or-not-worker-${Environment}'
+      RetentionInDays: 14
+
+Outputs:
+  ApiEndpointUrl:
+    Description: HTTP API Gateway base URL
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}'
+  UploadBucketName:
+    Description: Private S3 bucket for temporary image uploads
+    Value: !Ref UploadBucket
+  AnalysisQueueUrl:
+    Description: SQS queue URL for asynchronous forensic jobs
+    Value: !Ref AnalysisQueue
+  AnalysisTableName:
+    Description: DynamoDB table storing TTL-bound analysis reports
+    Value: !Ref AnalysisTable

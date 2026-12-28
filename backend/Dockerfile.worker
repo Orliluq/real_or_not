@@ -1,0 +1,37 @@
+# ==============================================================================
+# REAL OR NOT? — AWS Lambda Analysis Worker Container Image
+# Packages Python 3.12 runtime + pinned c2patool v0.29.1 (C2PA 2.x / 2.5 compatible)
+# Built in a multi-stage container so GLIBC matches Amazon Linux 2023 cleanly.
+# ==============================================================================
+
+FROM public.ecr.aws/amazonlinux/amazonlinux:2023 AS c2pa-builder
+
+RUN dnf install -y gcc gcc-c++ make cmake perl openssl-devel pkg-config curl tar gzip && \
+    dnf clean all
+
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+ENV PATH="/root/.cargo/bin:${PATH}"
+
+# Pinned stable release v0.29.1 (c2pa-rs 0.92.8, C2PA 2.x / 2.5 compatible)
+RUN cargo install c2patool --version 0.29.1 --locked && \
+    c2patool --version
+
+FROM public.ecr.aws/lambda/python:3.12
+
+# Copy compiled c2patool binary
+COPY --from=c2pa-builder /root/.cargo/bin/c2patool /usr/local/bin/c2patool
+RUN chmod +x /usr/local/bin/c2patool && /usr/local/bin/c2patool --version
+
+# Install Python backend dependencies
+COPY requirements.txt ${LAMBDA_TASK_ROOT}/requirements.txt
+RUN pip install --no-cache-dir -r ${LAMBDA_TASK_ROOT}/requirements.txt
+
+# Copy application code
+COPY app ${LAMBDA_TASK_ROOT}/app
+
+ENV C2PATOOL_PATH=/usr/local/bin/c2patool
+ENV STORAGE_BACKEND=aws
+ENV QUEUE_BACKEND=aws
+ENV DB_BACKEND=aws
+
+CMD ["app.workers.analysis_worker.lambda_handler"]
