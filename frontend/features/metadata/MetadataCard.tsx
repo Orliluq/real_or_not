@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp, FileSearch, MapPinOff } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
+import { usePreferences } from "@/lib/preferences";
 import type { MetadataResult } from "@/types/analysis";
 
 interface MetadataCardProps {
@@ -10,80 +11,95 @@ interface MetadataCardProps {
 }
 
 export function MetadataCard({ metadata }: MetadataCardProps) {
+  const { t } = usePreferences();
   const [expanded, setExpanded] = useState(false);
 
   const cameraLabel =
     [metadata.camera_make, metadata.camera_model].filter(Boolean).join(" ") ||
-    "Not present";
+    t.metadata.notPresent;
 
   return (
     <section
-      aria-label="Metadata Analysis"
-      className="rounded-2xl border border-navy/15 bg-white p-6 shadow-sm flex flex-col justify-between"
+      aria-label={t.metadata.sectionAria}
+      className="rounded-2xl border border-navy/15 dark:border-slate-700/80 bg-white dark:bg-[#111C2E] p-6 shadow-sm flex flex-col justify-between transition-colors"
     >
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cream border border-navy/10 text-navy">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cream dark:bg-slate-800 border border-navy/10 dark:border-slate-700 text-navy dark:text-turquoise">
               <FileSearch className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-widest text-navy-muted">
-                Module 01 · EXIF / XMP / IPTC
+              <p className="font-mono text-[11px] uppercase tracking-widest text-navy-muted dark:text-slate-400">
+                {t.metadata.eyebrow}
               </p>
-              <h3 className="font-serif text-xl font-medium text-navy">
-                Metadata Analysis
+              <h3 className="font-serif text-xl font-medium text-navy dark:text-slate-100">
+                {t.metadata.title}
               </h3>
             </div>
           </div>
           <StatusBadge
-            label={metadata.metadata_status.replace("_", " ")}
+            label={
+              t.metadata.statuses[metadata.metadata_status] ||
+              metadata.metadata_status.replace("_", " ")
+            }
             tone={metadata.metadata_status === "present" ? "info" : "neutral"}
-            tooltip="Metadata is extracted from the binary file and can be edited or stripped."
+            tooltip={t.metadata.tooltip}
           />
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-navy">
+        <p className="mt-4 text-sm leading-relaxed text-navy dark:text-slate-200">
           {metadata.metadata_status_explanation}
         </p>
 
-        <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-cream-soft border border-navy/10 p-4 text-xs">
+        <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-cream-soft dark:bg-[#17253B] border border-navy/10 dark:border-slate-800 p-4 text-xs">
           <div>
-            <dt className="font-mono uppercase text-navy-muted">Camera</dt>
-            <dd className="mt-0.5 font-medium text-navy">{cameraLabel}</dd>
+            <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
+              {t.metadata.camera}
+            </dt>
+            <dd className="mt-0.5 font-medium text-navy dark:text-slate-100">{cameraLabel}</dd>
           </div>
           <div>
-            <dt className="font-mono uppercase text-navy-muted">Software</dt>
-            <dd className="mt-0.5 font-medium text-navy break-words">
-              {metadata.software || "Not present"}
+            <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
+              {t.metadata.software}
+            </dt>
+            <dd className="mt-0.5 font-medium text-navy dark:text-slate-100 break-words">
+              {metadata.software || t.metadata.notPresent}
             </dd>
           </div>
           <div>
-            <dt className="font-mono uppercase text-navy-muted">Timestamps</dt>
-            <dd className="mt-0.5 font-medium text-navy">
+            <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
+              {t.metadata.timestamps}
+            </dt>
+            <dd className="mt-0.5 font-medium text-navy dark:text-slate-100">
               {Object.keys(metadata.timestamps).length > 0
                 ? Object.values(metadata.timestamps)[0]
-                : "Not present"}
+                : t.metadata.notPresent}
             </dd>
           </div>
           <div>
-            <dt className="font-mono uppercase text-navy-muted">GPS Metadata</dt>
-            <dd className="mt-0.5 font-medium text-navy flex items-center gap-1">
+            <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
+              {t.metadata.gpsMetadata}
+            </dt>
+            <dd className="mt-0.5 font-medium text-navy dark:text-slate-100 flex items-center gap-1">
               {metadata.privacy_indicators.gps_metadata_present ? (
                 <>
-                  <MapPinOff className="h-3.5 w-3.5 text-coral-deep" aria-hidden="true" />
-                  <span>Present (coordinates redacted)</span>
+                  <MapPinOff
+                    className="h-3.5 w-3.5 text-coral-deep dark:text-coral"
+                    aria-hidden="true"
+                  />
+                  <span>{t.metadata.gpsRedacted}</span>
                 </>
               ) : (
-                "Not detected"
+                t.metadata.notDetected
               )}
             </dd>
           </div>
         </dl>
 
         {metadata.privacy_indicators.device_serial_present ? (
-          <p className="mt-2.5 text-xs font-mono text-navy-muted">
-            Privacy notice: Device serial number tag was detected and redacted.
+          <p className="mt-2.5 text-xs font-mono text-navy-muted dark:text-slate-400">
+            {t.metadata.serialNotice}
           </p>
         ) : null}
 
@@ -92,23 +108,25 @@ export function MetadataCard({ metadata }: MetadataCardProps) {
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-navy underline underline-offset-4 hover:text-coral-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-coral"
+            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-navy dark:text-turquoise underline underline-offset-4 hover:text-coral-deep dark:hover:text-coral focus:outline-none focus-visible:ring-2 focus-visible:ring-coral"
           >
             {expanded ? (
               <>
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                Hide raw metadata inspector
+                {t.metadata.hideInspector}
               </>
             ) : (
               <>
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                Expand raw metadata inspector ({Object.keys(metadata.exif).length + Object.keys(metadata.xmp).length} fields)
+                {t.metadata.expandInspector(
+                  Object.keys(metadata.exif).length + Object.keys(metadata.xmp).length
+                )}
               </>
             )}
           </button>
 
           {expanded ? (
-            <pre className="mt-2 max-h-60 overflow-auto rounded-xl bg-navy p-3.5 font-mono text-[11px] text-cream-soft">
+            <pre className="mt-2 max-h-60 overflow-auto rounded-xl bg-navy dark:bg-[#080F1A] border border-transparent dark:border-slate-800 p-3.5 font-mono text-[11px] text-cream-soft dark:text-slate-200">
               {JSON.stringify(
                 {
                   exif: metadata.exif,
@@ -125,8 +143,8 @@ export function MetadataCard({ metadata }: MetadataCardProps) {
         </div>
       </div>
 
-      <p className="mt-4 pt-3 border-t border-navy/10 text-xs text-navy-muted">
-        Metadata timestamps and camera tags are self-reported and never standalone proof of authenticity.
+      <p className="mt-4 pt-3 border-t border-navy/10 dark:border-slate-800 text-xs text-navy-muted dark:text-slate-400">
+        {t.metadata.footerNote}
       </p>
     </section>
   );

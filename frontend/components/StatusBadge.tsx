@@ -6,11 +6,16 @@ import { Info } from "lucide-react";
 export type BadgeTone = "verified" | "warning" | "danger" | "neutral" | "info";
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  verified: "bg-turquoise/20 text-navy border-turquoise-deep/40",
-  warning: "bg-amber-100 text-amber-950 border-amber-400/60",
-  danger: "bg-coral/20 text-navy border-coral-deep/50",
-  neutral: "bg-cream text-navy-muted border-navy/15",
-  info: "bg-navy/10 text-navy border-navy/25",
+  verified:
+    "bg-turquoise/20 text-navy border-turquoise-deep/40 dark:bg-turquoise/15 dark:text-turquoise dark:border-turquoise/40",
+  warning:
+    "bg-amber-100 text-amber-950 border-amber-400/60 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/40",
+  danger:
+    "bg-coral/20 text-navy border-coral-deep/50 dark:bg-coral/15 dark:text-coral dark:border-coral/40",
+  neutral:
+    "bg-cream text-navy-muted border-navy/15 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+  info:
+    "bg-navy/10 text-navy border-navy/25 dark:bg-sky-500/15 dark:text-sky-200 dark:border-sky-400/40",
 };
 
 interface StatusBadgeProps {

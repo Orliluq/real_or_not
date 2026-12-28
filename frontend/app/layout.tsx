@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { SiteFooter } from "@/components/SiteFooter";
+import { PreferencesProvider } from "@/lib/preferences";
 import "./globals.css";
 
 const inter = Inter({
@@ -34,10 +36,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${inter.variable} ${newsreader.variable} ${jetbrains.variable}`}
     >
-      <body className="font-sans min-h-screen bg-cream-soft text-navy antialiased selection:bg-turquoise/30 selection:text-navy">
-        {children}
+      <body className="font-sans min-h-screen flex flex-col bg-cream-soft text-navy dark:bg-[#0B1320] dark:text-slate-100 antialiased selection:bg-turquoise/30 selection:text-navy dark:selection:text-white">
+        <PreferencesProvider>
+          <div className="flex-1 flex flex-col">{children}</div>
+          <SiteFooter />
+        </PreferencesProvider>
       </body>
     </html>
   );
