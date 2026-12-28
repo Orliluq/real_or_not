@@ -107,6 +107,12 @@ def validate_image_bytes(
                     f"Binary header ({fmt}) does not match decoded image format ({pil_format or 'unknown'}).",
                 )
 
+            if getattr(img, "is_animated", False) or getattr(img, "n_frames", 1) > 1:
+                raise FileValidationError(
+                    "ANIMATED_IMAGE_NOT_SUPPORTED",
+                    "Animated images (APNG or animated WebP) are not supported. Upload a static JPEG, PNG, or WebP image.",
+                )
+
             width, height = img.size
             if width <= 0 or height <= 0:
                 raise FileValidationError("INVALID_DIMENSIONS", "Image has invalid dimensions.")
