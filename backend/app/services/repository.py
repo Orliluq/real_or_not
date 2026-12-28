@@ -4,7 +4,7 @@ import json
 import sqlite3
 import time
 from abc import ABC, abstractmethod
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -46,8 +46,8 @@ class AnalysisRepository(ABC):
         """Fetch an analysis record by ID."""
 
     @abstractmethod
-    def claim_for_processing(self, analysis_id: str) -> bool:
-        """Atomically transition QUEUED -> PROCESSING. Returns False if already claimed/done."""
+    def claim_for_processing(self, analysis_id: str, stale_after_seconds: int = 150) -> bool:
+        """Atomically claim a QUEUED (or stale timed-out PROCESSING) analysis. Returns False if active/done."""
 
     @abstractmethod
     def update_progress(
@@ -189,20 +189,25 @@ class LocalSQLiteAnalysisRepository(AnalysisRepository):
                 return None
             return record
 
-    def claim_for_processing(self, analysis_id: str) -> bool:
-        now_iso = datetime.now(timezone.utc).isoformat()
+    def claim_for_processing(self, analysis_id: str, stale_after_seconds: int = 150) -> bool:
+        now = datetime.now(timezone.utc)
+        now_iso = now.isoformat()
+        stale_cutoff_iso = (now - timedelta(seconds=stale_after_seconds)).isoformat()
         with self._connect() as conn:
             cur = conn.execute(
                 """
                 UPDATE analyses
                 SET status = ?, updated_at = ?
-                WHERE analysis_id = ? AND status = ?
+                WHERE analysis_id = ?
+                  AND (status = ? OR (status = ? AND updated_at < ?))
                 """,
                 (
                     AnalysisStatus.PROCESSING.value,
                     now_iso,
                     analysis_id,
                     AnalysisStatus.QUEUED.value,
+                    AnalysisStatus.PROCESSING.value,
+                    stale_cutoff_iso,
                 ),
             )
             return cur.rowcount == 1
@@ -340,19 +345,22 @@ class DynamoDBAnalysisRepository(AnalysisRepository):
             return None
         return self._normalize_item(item)
 
-    def claim_for_processing(self, analysis_id: str) -> bool:
+    def claim_for_processing(self, analysis_id: str, stale_after_seconds: int = 150) -> bool:
         from botocore.exceptions import ClientError
 
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc)
+        now_iso = now.isoformat()
+        stale_cutoff_iso = (now - timedelta(seconds=stale_after_seconds)).isoformat()
         try:
             self.table.update_item(
                 Key={"analysis_id": analysis_id},
                 UpdateExpression="SET #st = :proc, updated_at = :now",
-                ConditionExpression="#st = :queued",
+                ConditionExpression="#st = :queued OR (#st = :proc AND updated_at < :stale)",
                 ExpressionAttributeNames={"#st": "status"},
                 ExpressionAttributeValues={
                     ":proc": AnalysisStatus.PROCESSING.value,
                     ":queued": AnalysisStatus.QUEUED.value,
+                    ":stale": stale_cutoff_iso,
                     ":now": now_iso,
                 },
             )
