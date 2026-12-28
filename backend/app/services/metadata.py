@@ -156,18 +156,23 @@ def extract_metadata(data: bytes, detected_format: str, mime_type: str) -> Metad
         color_mode = img.mode
         iptc = _extract_iptc_basic(img)
 
-        # PNG / WebP textual chunks
+        # PNG / WebP textual chunks (skip raw XMP/EXIF/ICC blobs already parsed & redacted separately)
         for info_k, info_v in img.info.items():
-            if info_k in {"exif", "icc_profile", "photoshop", "xmp"}:
+            key_low = str(info_k).lower()
+            if key_low in {"exif", "icc_profile", "photoshop", "xmp"} or "xmp" in key_low or "exif" in key_low:
                 continue
             if isinstance(info_v, (str, int, float)):
+                if isinstance(info_v, str):
+                    val_low = info_v.lower()
+                    if "<x:xmpmeta" in val_low or "<rdf:rdf" in val_low:
+                        continue
                 if _is_gps_key(info_k):
                     has_gps = True
                     continue
                 if _is_serial_key(info_k):
                     has_serial = True
                     continue
-                if info_k.lower() in {"software", "creator", "generator"} and not software:
+                if key_low in {"software", "creator", "generator"} and not software:
                     software = str(_sanitize_value(info_v))
                 if len(exif_clean) < 60:
                     exif_clean[f"Container:{info_k}"] = _sanitize_value(info_v)
