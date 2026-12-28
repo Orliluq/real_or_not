@@ -34,16 +34,20 @@ def test_png_xmp_chunk_does_not_leak_gps_or_serial() -> None:
         (
             '<x:xmpmeta xmlns:x="adobe:ns:meta/">'
             '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"'
+            ' xmlns:xmp="http://ns.adobe.com/xap/1.0/"'
             ' xmlns:exif="http://ns.adobe.com/exif/1.0/"'
             ' xmlns:aux="http://ns.adobe.com/exif/1.0/aux/">'
-            '<rdf:Description exif:GPSLatitude="37,46.49N" aux:SerialNumber="SECRET-SN-99999"/>'
+            '<rdf:Description xmp:CreateDate="2026-12-01T10:00:00Z"'
+            ' exif:GPSLatitude="37,46.49N" aux:SerialNumber="SECRET-SN-99999"/>'
             "</rdf:RDF></x:xmpmeta>"
         ),
+        zip=True,
     )
     buf = io.BytesIO()
     img.save(buf, format="PNG", pnginfo=pnginfo)
     result = extract_metadata(buf.getvalue(), "PNG", "image/png")
 
+    assert result.timestamps.get("XMP:CreateDate") == "2026-12-01T10:00:00Z"
     assert result.privacy_indicators.gps_metadata_present is True
     assert result.privacy_indicators.gps_coordinates_redacted is True
     assert result.privacy_indicators.device_serial_present is True
@@ -56,14 +60,18 @@ def test_png_xmp_chunk_does_not_leak_gps_or_serial() -> None:
 
 def test_settings_requires_explicit_upload_secret_outside_dev() -> None:
     dev_cfg = Settings(app_env="development", storage_backend="local", upload_token_secret="")
-    assert len(dev_cfg.upload_token_secret) >= 32
+    assert len(dev_cfg.require_upload_token_secret()) >= 32
     assert dev_cfg.upload_token_secret != "dev-only-change-in-production-32bytes"
 
+    # Worker in AWS does not set UPLOAD_TOKEN_SECRET, so constructing Settings must succeed,
+    # while API token operations calling require_upload_token_secret() must fail fast.
+    aws_worker_cfg = Settings(app_env="staging", storage_backend="aws", upload_token_secret="")
     with pytest.raises(ValueError, match="UPLOAD_TOKEN_SECRET"):
-        Settings(app_env="staging", storage_backend="aws", upload_token_secret="")
+        aws_worker_cfg.require_upload_token_secret()
 
+    aws_short_cfg = Settings(app_env="prod", storage_backend="aws", upload_token_secret="too-short")
     with pytest.raises(ValueError, match="at least 32"):
-        Settings(app_env="prod", storage_backend="aws", upload_token_secret="too-short")
+        aws_short_cfg.require_upload_token_secret()
 
 
 def test_dynamodb_get_analysis_uses_consistent_read_and_enforces_ttl() -> None:
