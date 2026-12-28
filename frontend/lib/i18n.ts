@@ -222,6 +222,56 @@ export const MESSAGES = {
       scope: "Static images (JPEG, PNG, WebP) · Transparent evidence, never absolute truth claims.",
       copyright: (year: number) => `© ${year} REAL OR NOT? · Developed by Orli Dun`,
     },
+    labOverview: {
+      sectionAria: "Forensic laboratory telemetry and pipeline overview",
+      eyebrow: "Lab Telemetry · 5-Layer Pipeline",
+      title: "What This Lab Measures",
+      subtitle:
+        "Every upload runs through five independent technical checks — never a single black-box verdict.",
+      statusReady: "Ready",
+      statusRunning: "Running",
+      statusDone: "Done",
+      statusOptIn: "Opt-in",
+      pipelineHeading: "5 Independent Forensic Modules",
+      modules: [
+        {
+          code: "01",
+          name: "Metadata Analysis",
+          detail: "EXIF, XMP, IPTC & privacy redaction",
+        },
+        {
+          code: "02",
+          name: "Content Credentials",
+          detail: "C2PA 2.x/2.5 via c2patool v0.29.1",
+        },
+        {
+          code: "03",
+          name: "Integrity Check",
+          detail: "SHA-256 digest over original binary",
+        },
+        {
+          code: "04",
+          name: "AI Detection",
+          detail: "Hugging Face classifier (explicit consent)",
+        },
+        {
+          code: "05",
+          name: "Trust Report",
+          detail: "Charts, evidence boundaries & JSON export",
+        },
+      ],
+      limitsHeading: "Security & Ingestion Guardrails",
+      maxSizeLabel: "Max Binary Size",
+      maxSizeValue: "10 MiB",
+      maxPixelsLabel: "Pixel Ceiling",
+      maxPixelsValue: "40 MP",
+      formatsLabel: "Static Formats",
+      formatsValue: "JPEG · PNG · WebP",
+      retentionLabel: "Privacy & Retention",
+      retentionValue: "Auto-deleted · GPS redacted",
+      principleNote:
+        "5 independent technical signals · 0 fabricated 0–100 authenticity scores.",
+    },
   },
   es: {
     brand: {
@@ -437,6 +487,56 @@ export const MESSAGES = {
       tagline: "REAL OR NOT? · ¿Podemos confiar en lo que vemos? · No solo mires. Investiga.",
       scope: "Imágenes estáticas (JPEG, PNG, WebP) · Evidencia transparente, nunca verdades absolutas.",
       copyright: (year: number) => `© ${year} REAL OR NOT? · Desarrollado por Orli Dun`,
+    },
+    labOverview: {
+      sectionAria: "Telemetría del laboratorio forense y vista del pipeline",
+      eyebrow: "Telemetría del Lab · Pipeline de 5 Capas",
+      title: "Qué Mide Este Laboratorio",
+      subtitle:
+        "Cada imagen pasa por cinco verificaciones técnicas independientes — nunca por un veredicto opaco.",
+      statusReady: "Listo",
+      statusRunning: "En curso",
+      statusDone: "Listo",
+      statusOptIn: "Opcional",
+      pipelineHeading: "5 Módulos Forenses Independientes",
+      modules: [
+        {
+          code: "01",
+          name: "Metadata Analysis",
+          detail: "EXIF, XMP, IPTC y redacción de privacidad",
+        },
+        {
+          code: "02",
+          name: "Content Credentials",
+          detail: "C2PA 2.x/2.5 con c2patool v0.29.1",
+        },
+        {
+          code: "03",
+          name: "Integrity Check",
+          detail: "Hash SHA-256 del binario original",
+        },
+        {
+          code: "04",
+          name: "AI Detection",
+          detail: "Clasificador Hugging Face (consentimiento)",
+        },
+        {
+          code: "05",
+          name: "Trust Report",
+          detail: "Gráficas, limitaciones y descarga JSON",
+        },
+      ],
+      limitsHeading: "Límites Técnicos y Seguridad",
+      maxSizeLabel: "Tamaño Máximo",
+      maxSizeValue: "10 MiB",
+      maxPixelsLabel: "Límite de Píxeles",
+      maxPixelsValue: "40 MP",
+      formatsLabel: "Formatos Estáticos",
+      formatsValue: "JPEG · PNG · WebP",
+      retentionLabel: "Privacidad y Retención",
+      retentionValue: "Borrado auto · GPS redactado",
+      principleNote:
+        "5 señales técnicas independientes · 0 puntajes inventados de 0–100.",
     },
   },
 } as const;
