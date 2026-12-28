@@ -6,7 +6,7 @@
 
 FROM public.ecr.aws/amazonlinux/amazonlinux:2023 AS c2pa-builder
 
-RUN dnf install -y gcc gcc-c++ make cmake perl openssl-devel pkg-config curl tar gzip && \
+RUN dnf install -y gcc gcc-c++ make cmake perl openssl-devel pkg-config tar gzip && \
     dnf clean all
 
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
