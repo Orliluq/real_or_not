@@ -56,7 +56,7 @@ class Settings(BaseSettings):
     hf_timeout_seconds: float = 25.0
 
     # AWS Configuration
-    aws_region: str = "us-east-1"
+    aws_region: str = "us-east-2"
     api_gateway_base_path: str = "/"
     s3_upload_bucket: str = ""
     sqs_analysis_queue_url: str = ""

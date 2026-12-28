@@ -128,10 +128,16 @@ class S3StorageAdapter(StorageAdapter):
 
     def __init__(self, settings: Settings) -> None:
         import boto3
+        from botocore.config import Config
 
         self.settings = settings
         self.bucket = settings.s3_upload_bucket
-        self.client: Any = boto3.client("s3", region_name=settings.aws_region)
+        self.client: Any = boto3.client(
+            "s3",
+            region_name=settings.aws_region,
+            endpoint_url=f"https://s3.{settings.aws_region}.amazonaws.com",
+            config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+        )
 
     def create_presigned_post(
         self,

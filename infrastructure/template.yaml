@@ -26,7 +26,7 @@ Parameters:
     Default: Ateeqq/ai-vs-human-image-detector
   HFModelVersion:
     Type: String
-    Default: 60e8240691
+    Default: 60e82406916921b823616bee33397baab38af3f0
   HFTokenSecretArn:
     Type: String
     Default: ''
