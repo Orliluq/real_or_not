@@ -12,6 +12,12 @@ interface ImageUploaderProps {
   onAnalyze: (file: File, aiConsent: boolean) => void;
 }
 
+type UploadValidationError =
+  | { kind: "svg" }
+  | { kind: "unsupported"; mime: string }
+  | { kind: "empty" }
+  | { kind: "tooLarge"; sizeBytes: number };
+
 export function ImageUploader({
   disabled = false,
   uploadPercent = 0,
@@ -22,36 +28,47 @@ export function ImageUploader({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [clientError, setClientError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<UploadValidationError | null>(null);
   // MUST default to unchecked (explicit opt-in consent)
   const [aiConsent, setAiConsent] = useState<boolean>(false);
 
-  const validateFile = (file: File): string | null => {
+  const validateFile = (file: File): UploadValidationError | null => {
     const mime = file.type.toLowerCase();
     if (mime === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
-      return t.uploader.errSvg;
+      return { kind: "svg" };
     }
     if (!ALLOWED_MIME_TYPES.has(mime)) {
-      return t.uploader.errUnsupported(file.type);
+      return { kind: "unsupported", mime: file.type };
     }
     if (file.size === 0) {
-      return t.uploader.errEmpty;
+      return { kind: "empty" };
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      return t.uploader.errTooLarge(formatBytes(file.size));
+      return { kind: "tooLarge", sizeBytes: file.size };
     }
     return null;
   };
+
+  const clientError =
+    validationError === null
+      ? null
+      : validationError.kind === "svg"
+      ? t.uploader.errSvg
+      : validationError.kind === "unsupported"
+      ? t.uploader.errUnsupported(validationError.mime)
+      : validationError.kind === "empty"
+      ? t.uploader.errEmpty
+      : t.uploader.errTooLarge(formatBytes(validationError.sizeBytes));
 
   const handleCandidateFile = (file: File | undefined | null) => {
     if (!file) return;
     const err = validateFile(file);
     if (err) {
-      setClientError(err);
+      setValidationError(err);
       setSelectedFile(null);
       return;
     }
-    setClientError(null);
+    setValidationError(null);
     setSelectedFile(file);
   };
 
