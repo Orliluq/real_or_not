@@ -186,10 +186,23 @@ async def process_analysis_job(
             source_file_deleted=False,
         )
 
-        # 8. Delete source image immediately after report persistence (privacy by default)
-        source_deleted = store.delete_object(object_key)
-        if source_deleted:
-            repository.mark_source_deleted(analysis_id)
+        # 8. Delete source image immediately after report persistence (privacy by default).
+        # Never overwrite an already-persisted COMPLETED report if cleanup transiently fails;
+        # S3 24h lifecycle expiration acts as the fallback.
+        try:
+            source_deleted = store.delete_object(object_key)
+            if source_deleted:
+                repository.mark_source_deleted(analysis_id)
+        except Exception as cleanup_exc:
+            logger.warning(
+                "Post-completion source cleanup failed; report remains persisted",
+                extra={
+                    "extra_fields": {
+                        "analysis_id": analysis_id,
+                        "error": type(cleanup_exc).__name__,
+                    }
+                },
+            )
 
         logger.info(
             "Analysis completed",
