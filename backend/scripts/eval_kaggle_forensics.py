@@ -73,17 +73,18 @@ def discover_labeled_images(
     split: str = "test",
 ) -> dict[str, list[Path]]:
     """Discover ``real`` and ``fake`` image files under ``dataset_root``."""
+    resolved_root = dataset_root.resolve()
     buckets: dict[str, list[Path]] = {"real": [], "fake": []}
-    if not dataset_root.exists():
+    if not resolved_root.exists():
         raise FileNotFoundError(f"Dataset root does not exist: {dataset_root}")
 
     candidate_splits: list[Path] = []
     if subset.lower() == "all":
-        for p in sorted(dataset_root.rglob(split)):
+        for p in sorted(resolved_root.rglob(split)):
             if p.is_dir() and (p / "real").is_dir() and (p / "fake").is_dir():
                 candidate_splits.append(p)
     else:
-        for p in sorted(dataset_root.rglob(split)):
+        for p in sorted(resolved_root.rglob(split)):
             if (
                 p.is_dir()
                 and subset in p.parts
@@ -92,9 +93,24 @@ def discover_labeled_images(
             ):
                 candidate_splits.append(p)
 
-    # Fallback: allow pointing directly at a directory containing real/ and fake/
-    if not candidate_splits and (dataset_root / "real").is_dir() and (dataset_root / "fake").is_dir():
-        candidate_splits.append(dataset_root)
+    # Fallback: allow pointing directly at a flat directory containing real/ and fake/,
+    # respecting manifest.json split metadata if present so splits are never mislabeled.
+    if (
+        not candidate_splits
+        and (resolved_root / "real").is_dir()
+        and (resolved_root / "fake").is_dir()
+    ):
+        manifest_path = resolved_root / "manifest.json"
+        manifest_split: str | None = None
+        if manifest_path.is_file():
+            try:
+                manifest_data = json.loads(manifest_path.read_text(encoding="utf-8"))
+                if isinstance(manifest_data, dict) and isinstance(manifest_data.get("split"), str):
+                    manifest_split = manifest_data["split"]
+            except (OSError, json.JSONDecodeError):
+                manifest_split = None
+        if manifest_split is None or manifest_split == split:
+            candidate_splits.append(resolved_root)
 
     for split_dir in candidate_splits:
         for label in ("real", "fake"):
@@ -108,16 +124,23 @@ def discover_labeled_images(
 
 def sample_stratified(
     buckets: dict[str, list[Path]],
-    limit_per_class: int,
+    limit_per_class: int | None,
     seed: int = 42,
 ) -> list[tuple[str, Path]]:
-    """Return a deterministic stratified sample of (ground_truth, path) pairs."""
+    """Return a deterministic stratified sample of (ground_truth, path) pairs.
+
+    A ``limit_per_class`` of ``0`` returns an empty list (never silently selects all files).
+    Pass ``None`` to explicitly select all available images per class.
+    """
+    if limit_per_class is not None and limit_per_class < 0:
+        raise ValueError("limit_per_class must be >= 0 or None")
+
     rng = random.Random(seed)
     sampled: list[tuple[str, Path]] = []
     for label in ("real", "fake"):
         files = list(buckets.get(label, []))
         rng.shuffle(files)
-        chosen = files[:limit_per_class] if limit_per_class > 0 else files
+        chosen = files if limit_per_class is None else files[:limit_per_class]
         sampled.extend((label, p) for p in chosen)
     return sampled
 
