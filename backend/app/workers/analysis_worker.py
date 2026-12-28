@@ -167,9 +167,6 @@ async def process_analysis_job(
         )
         completed_modules.append("trust_report")
 
-        # 7. Delete source image immediately after report assembly (privacy by default)
-        source_deleted = store.delete_object(object_key)
-
         partial = (
             c2pa.status == C2PAStatus.UNSUPPORTED_OR_ERROR
             or (ai_consent and ai_result.status != AIDetectionStatus.COMPLETED)
@@ -178,14 +175,22 @@ async def process_analysis_job(
             AnalysisStatus.PARTIALLY_COMPLETED if partial else AnalysisStatus.COMPLETED
         )
 
+        # 7. Persist final Trust Report BEFORE deleting the source image so a persistence failure
+        # never loses both the report and the source bytes needed to retry.
         repository.complete_analysis(
             analysis_id=analysis_id,
             status=final_status,
             stages=stages,
             completed_modules=completed_modules,
             report=report,
-            source_file_deleted=source_deleted,
+            source_file_deleted=False,
         )
+
+        # 8. Delete source image immediately after report persistence (privacy by default)
+        source_deleted = store.delete_object(object_key)
+        if source_deleted:
+            repository.mark_source_deleted(analysis_id)
+
         logger.info(
             "Analysis completed",
             extra={

@@ -84,6 +84,10 @@ class AnalysisRepository(ABC):
     def delete_analysis(self, analysis_id: str) -> bool:
         """Delete an analysis record."""
 
+    @abstractmethod
+    def mark_source_deleted(self, analysis_id: str) -> None:
+        """Record that the temporary source image has been removed from storage."""
+
 
 class LocalSQLiteAnalysisRepository(AnalysisRepository):
     """SQLite persistence mirroring DynamoDB item layout, TTL, and conditional claim."""
@@ -288,6 +292,14 @@ class LocalSQLiteAnalysisRepository(AnalysisRepository):
             cur = conn.execute("DELETE FROM analyses WHERE analysis_id = ?", (analysis_id,))
             return cur.rowcount > 0
 
+    def mark_source_deleted(self, analysis_id: str) -> None:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE analyses SET source_file_deleted = 1, updated_at = ? WHERE analysis_id = ?",
+                (now_iso, analysis_id),
+            )
+
 
 class DynamoDBAnalysisRepository(AnalysisRepository):
     """Amazon DynamoDB repository with TTL and conditional writes for SQS idempotency."""
@@ -462,6 +474,21 @@ class DynamoDBAnalysisRepository(AnalysisRepository):
     def delete_analysis(self, analysis_id: str) -> bool:
         self.table.delete_item(Key={"analysis_id": analysis_id})
         return True
+
+    def mark_source_deleted(self, analysis_id: str) -> None:
+        from botocore.exceptions import ClientError
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        try:
+            self.table.update_item(
+                Key={"analysis_id": analysis_id},
+                UpdateExpression="SET source_file_deleted = :d, updated_at = :now",
+                ConditionExpression="attribute_exists(analysis_id)",
+                ExpressionAttributeValues={":d": True, ":now": now_iso},
+            )
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                raise
 
 
 def build_repository(settings: Settings) -> AnalysisRepository:
