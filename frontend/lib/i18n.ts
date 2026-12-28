@@ -502,27 +502,27 @@ export const MESSAGES = {
       modules: [
         {
           code: "01",
-          name: "Metadata Analysis",
+          name: "Análisis de Metadatos",
           detail: "EXIF, XMP, IPTC y redacción de privacidad",
         },
         {
           code: "02",
-          name: "Content Credentials",
+          name: "Credenciales de Contenido",
           detail: "C2PA 2.x/2.5 con c2patool v0.29.1",
         },
         {
           code: "03",
-          name: "Integrity Check",
+          name: "Verificación de Integridad",
           detail: "Hash SHA-256 del binario original",
         },
         {
           code: "04",
-          name: "AI Detection",
+          name: "Detección de IA",
           detail: "Clasificador Hugging Face (consentimiento)",
         },
         {
           code: "05",
-          name: "Trust Report",
+          name: "Reporte de Confianza",
           detail: "Gráficas, limitaciones y descarga JSON",
         },
       ],

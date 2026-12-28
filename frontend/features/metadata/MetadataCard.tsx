@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp, FileSearch, MapPinOff } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
+import { localizeMetadataExplanation } from "@/lib/localizeReport";
 import { usePreferences } from "@/lib/preferences";
 import type { MetadataResult } from "@/types/analysis";
 
@@ -11,7 +12,7 @@ interface MetadataCardProps {
 }
 
 export function MetadataCard({ metadata }: MetadataCardProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const [expanded, setExpanded] = useState(false);
 
   const cameraLabel =
@@ -21,7 +22,7 @@ export function MetadataCard({ metadata }: MetadataCardProps) {
   return (
     <section
       aria-label={t.metadata.sectionAria}
-      className="rounded-2xl border border-navy/15 dark:border-slate-700/80 bg-white dark:bg-[#111C2E] p-6 shadow-sm flex flex-col justify-between transition-colors"
+      className="min-w-0 overflow-hidden rounded-2xl border border-navy/15 dark:border-slate-700/80 bg-white dark:bg-[#111C2E] p-6 shadow-sm flex flex-col justify-between transition-colors"
     >
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -49,17 +50,19 @@ export function MetadataCard({ metadata }: MetadataCardProps) {
         </div>
 
         <p className="mt-4 text-sm leading-relaxed text-navy dark:text-slate-200">
-          {metadata.metadata_status_explanation}
+          {localizeMetadataExplanation(metadata, locale)}
         </p>
 
         <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-cream-soft dark:bg-[#17253B] border border-navy/10 dark:border-slate-800 p-4 text-xs">
-          <div>
+          <div className="min-w-0">
             <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
               {t.metadata.camera}
             </dt>
-            <dd className="mt-0.5 font-medium text-navy dark:text-slate-100">{cameraLabel}</dd>
+            <dd className="mt-0.5 font-medium text-navy dark:text-slate-100 break-words">
+              {cameraLabel}
+            </dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
               {t.metadata.software}
             </dt>
@@ -67,17 +70,17 @@ export function MetadataCard({ metadata }: MetadataCardProps) {
               {metadata.software || t.metadata.notPresent}
             </dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
               {t.metadata.timestamps}
             </dt>
-            <dd className="mt-0.5 font-medium text-navy dark:text-slate-100">
+            <dd className="mt-0.5 font-medium text-navy dark:text-slate-100 break-words">
               {Object.keys(metadata.timestamps).length > 0
                 ? Object.values(metadata.timestamps)[0]
                 : t.metadata.notPresent}
             </dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
               {t.metadata.gpsMetadata}
             </dt>

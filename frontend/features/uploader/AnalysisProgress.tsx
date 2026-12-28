@@ -2,6 +2,7 @@
 
 import React from "react";
 import { CheckCircle2, Circle, Loader2, MinusCircle, XCircle } from "lucide-react";
+import { localizeStageStatus } from "@/lib/localizeReport";
 import { usePreferences } from "@/lib/preferences";
 import type { AnalysisStage } from "@/types/analysis";
 
@@ -16,7 +17,7 @@ export function AnalysisProgress({
   filename,
   uploadPercent,
 }: AnalysisProgressProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const completedCount = stages.filter(
     (s) => s.status === "completed" || s.status === "skipped"
   ).length;
@@ -107,7 +108,7 @@ export function AnalysisProgress({
               <span className="font-mono text-xs text-navy-muted dark:text-slate-400 shrink-0">
                 {isUploadInProgress
                   ? `${uploadPercent}%`
-                  : stage.detail || stage.status}
+                  : localizeStageStatus(stage.status, stage.detail, locale)}
               </span>
             </li>
           );

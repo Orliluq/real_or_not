@@ -10,6 +10,11 @@ import {
 } from "lucide-react";
 import { StatusBadge, type BadgeTone } from "@/components/StatusBadge";
 import { formatBytes, formatTimestamp } from "@/lib/format";
+import {
+  localizeAssessmentSummary,
+  localizeDoesNotProve,
+  localizeEvidenceHighlight,
+} from "@/lib/localizeReport";
 import { usePreferences } from "@/lib/preferences";
 import type { FinalAssessmentCategory, TrustReport } from "@/types/analysis";
 
@@ -45,7 +50,7 @@ export function TrustReportCard({
   onAnalyzeAnother,
   onClearResults,
 }: TrustReportCardProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
 
   const handleDownloadJson = () => {
     const blob = new Blob([JSON.stringify(report, null, 2)], {
@@ -92,7 +97,11 @@ export function TrustReportCard({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={localPreviewUrl}
-              alt={`Local preview of ${filename || "analyzed image"}`}
+              alt={
+                locale === "es"
+                  ? `Vista previa local de ${filename || "la imagen analizada"}`
+                  : `Local preview of ${filename || "analyzed image"}`
+              }
               className="aspect-square w-full rounded-lg object-contain bg-white dark:bg-[#0B1320]"
             />
           ) : (
@@ -105,9 +114,9 @@ export function TrustReportCard({
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           <p className="text-base leading-relaxed text-navy dark:text-slate-200">
-            {report.final_assessment_summary}
+            {localizeAssessmentSummary(report, locale)}
           </p>
 
           <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-xl bg-cream-soft dark:bg-[#17253B] border border-navy/10 dark:border-slate-800 p-4 text-xs">
@@ -167,7 +176,9 @@ export function TrustReportCard({
                       className="h-4 w-4 shrink-0 mt-0.5 text-turquoise-deep dark:text-turquoise"
                       aria-hidden="true"
                     />
-                    <span>{item}</span>
+                    <span className="break-words min-w-0">
+                      {localizeEvidenceHighlight(item, locale)}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -189,7 +200,7 @@ export function TrustReportCard({
         </div>
         <ul className="mt-3 space-y-1.5 text-sm text-navy/90 dark:text-slate-200 list-disc pl-5">
           {report.what_this_result_does_not_prove.map((line, i) => (
-            <li key={i}>{line}</li>
+            <li key={i}>{localizeDoesNotProve(line, locale)}</li>
           ))}
         </ul>
       </div>
