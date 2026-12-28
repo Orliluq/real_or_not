@@ -1,0 +1,6 @@
+[
+  { "ParameterKey": "Environment", "ParameterValue": "staging" },
+  { "ParameterKey": "FrontendOrigin", "ParameterValue": "https://staging.realornot.example.com" },
+  { "ParameterKey": "HFModelId", "ParameterValue": "Ateeqq/ai-vs-human-image-detector" },
+  { "ParameterKey": "HFModelVersion", "ParameterValue": "60e8240691" }
+]
