@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 import time
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
+from starlette.datastructures import UploadFile as StarletteUploadFile
+from starlette.formparsers import MultiPartParser
 
 from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
@@ -169,18 +172,59 @@ def presign_upload(
 )
 async def local_presigned_upload(
     upload_id: str,
-    x_ron_policy: str = Form(..., alias="x-ron-policy"),
-    file: UploadFile = File(...),
+    request: Request,
     settings: Settings = Depends(get_settings),
     storage: StorageAdapter = Depends(get_storage),
 ) -> Response:
-    """Local-mode endpoint emulating S3 presigned POST multipart form upload."""
+    """Local-mode endpoint emulating S3 presigned POST multipart form upload with pre-parse size cap."""
     if not isinstance(storage, LocalStorageAdapter):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Local upload endpoint is disabled when using S3 storage.",
         )
-    data = await file.read(settings.max_upload_bytes + 1)
+
+    max_body_bytes = settings.max_upload_bytes + 65_536
+    content_length_hdr = request.headers.get("content-length")
+    if content_length_hdr is not None:
+        try:
+            declared_length = int(content_length_hdr)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid Content-Length header.",
+            ) from exc
+        if declared_length > max_body_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=f"File exceeds maximum allowed size of {settings.max_upload_bytes // (1024 * 1024)} MiB.",
+            )
+
+    buffered = bytearray()
+    async for chunk in request.stream():
+        buffered.extend(chunk)
+        if len(buffered) > max_body_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=f"File exceeds maximum allowed size of {settings.max_upload_bytes // (1024 * 1024)} MiB.",
+            )
+
+    async def _bounded_stream() -> AsyncIterator[bytes]:
+        yield bytes(buffered)
+
+    parser = MultiPartParser(request.headers, _bounded_stream())
+    form = await parser.parse()
+    try:
+        x_ron_policy = form.get("x-ron-policy")
+        upload_file = form.get("file")
+        if not isinstance(x_ron_policy, str) or not isinstance(upload_file, StarletteUploadFile):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Missing required multipart upload fields.",
+            )
+        data = await upload_file.read(settings.max_upload_bytes + 1)
+    finally:
+        await form.close()
+
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
