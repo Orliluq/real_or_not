@@ -144,11 +144,11 @@ export function localizeAISignalDescription(
     case "AI_DETECTION_UNAVAILABLE":
       return "El proveedor externo de inferencia no estuvo disponible temporalmente; el resto de módulos forenses se completaron con normalidad.";
     case "COMPLETED": {
-      if (
-        /inconclusive/i.test(ai.signal_description) ||
-        (typeof ai.raw_model_score === "number" && ai.raw_model_score < 0.6)
-      ) {
+      if (typeof ai.raw_model_score === "number" && ai.raw_model_score < 0.6) {
         return "Señal experimental no concluyente (puntaje crudo < 0.60); no apunta con claridad hacia contenido sintético ni no sintético.";
+      }
+      if (/inconclusive/i.test(ai.signal_description)) {
+        return "Señal experimental no concluyente; revisa las salidas crudas del clasificador y sus limitaciones.";
       }
       const cls = (ai.predicted_class || "").toLowerCase();
       if (cls === "hum" || cls === "human" || cls === "real") {
