@@ -368,16 +368,23 @@ class DynamoDBAnalysisRepository(AnalysisRepository):
         stages: list[dict[str, Any]],
         completed_modules: list[str],
     ) -> None:
+        from botocore.exceptions import ClientError
+
         now_iso = datetime.now(timezone.utc).isoformat()
-        self.table.update_item(
-            Key={"analysis_id": analysis_id},
-            UpdateExpression="SET stages = :s, completed_modules = :m, updated_at = :now",
-            ExpressionAttributeValues={
-                ":s": stages,
-                ":m": completed_modules,
-                ":now": now_iso,
-            },
-        )
+        try:
+            self.table.update_item(
+                Key={"analysis_id": analysis_id},
+                UpdateExpression="SET stages = :s, completed_modules = :m, updated_at = :now",
+                ConditionExpression="attribute_exists(analysis_id)",
+                ExpressionAttributeValues={
+                    ":s": stages,
+                    ":m": completed_modules,
+                    ":now": now_iso,
+                },
+            )
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                raise
 
     def complete_analysis(
         self,
@@ -388,23 +395,30 @@ class DynamoDBAnalysisRepository(AnalysisRepository):
         report: TrustReport,
         source_file_deleted: bool,
     ) -> None:
+        from botocore.exceptions import ClientError
+
         now_iso = datetime.now(timezone.utc).isoformat()
-        self.table.update_item(
-            Key={"analysis_id": analysis_id},
-            UpdateExpression=(
-                "SET #st = :st, stages = :s, completed_modules = :m, "
-                "report_json = :r, source_file_deleted = :d, updated_at = :now"
-            ),
-            ExpressionAttributeNames={"#st": "status"},
-            ExpressionAttributeValues={
-                ":st": status.value,
-                ":s": stages,
-                ":m": completed_modules,
-                ":r": report.model_dump_json(),
-                ":d": source_file_deleted,
-                ":now": now_iso,
-            },
-        )
+        try:
+            self.table.update_item(
+                Key={"analysis_id": analysis_id},
+                UpdateExpression=(
+                    "SET #st = :st, stages = :s, completed_modules = :m, "
+                    "report_json = :r, source_file_deleted = :d, updated_at = :now"
+                ),
+                ConditionExpression="attribute_exists(analysis_id)",
+                ExpressionAttributeNames={"#st": "status"},
+                ExpressionAttributeValues={
+                    ":st": status.value,
+                    ":s": stages,
+                    ":m": completed_modules,
+                    ":r": report.model_dump_json(),
+                    ":d": source_file_deleted,
+                    ":now": now_iso,
+                },
+            )
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                raise
 
     def fail_analysis(
         self,
@@ -413,22 +427,29 @@ class DynamoDBAnalysisRepository(AnalysisRepository):
         stages: list[dict[str, Any]],
         source_file_deleted: bool = False,
     ) -> None:
+        from botocore.exceptions import ClientError
+
         now_iso = datetime.now(timezone.utc).isoformat()
-        self.table.update_item(
-            Key={"analysis_id": analysis_id},
-            UpdateExpression=(
-                "SET #st = :st, #err = :err, stages = :s, "
-                "source_file_deleted = :d, updated_at = :now"
-            ),
-            ExpressionAttributeNames={"#st": "status", "#err": "error"},
-            ExpressionAttributeValues={
-                ":st": AnalysisStatus.FAILED.value,
-                ":err": error_message,
-                ":s": stages,
-                ":d": source_file_deleted,
-                ":now": now_iso,
-            },
-        )
+        try:
+            self.table.update_item(
+                Key={"analysis_id": analysis_id},
+                UpdateExpression=(
+                    "SET #st = :st, #err = :err, stages = :s, "
+                    "source_file_deleted = :d, updated_at = :now"
+                ),
+                ConditionExpression="attribute_exists(analysis_id)",
+                ExpressionAttributeNames={"#st": "status", "#err": "error"},
+                ExpressionAttributeValues={
+                    ":st": AnalysisStatus.FAILED.value,
+                    ":err": error_message,
+                    ":s": stages,
+                    ":d": source_file_deleted,
+                    ":now": now_iso,
+                },
+            )
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                raise
 
     def delete_analysis(self, analysis_id: str) -> bool:
         self.table.delete_item(Key={"analysis_id": analysis_id})
