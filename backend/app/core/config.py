@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import os
+import secrets
 import shutil
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -34,7 +36,7 @@ class Settings(BaseSettings):
     max_image_pixels: int = 40_000_000  # 40 MP decompression-bomb guard
     max_image_dimension: int = 16_000
     presign_expiration_seconds: int = 300
-    upload_token_secret: str = "dev-only-change-in-production-32bytes"
+    upload_token_secret: str = ""
     report_ttl_hours: int = 24
 
     # C2PA Configuration (pinned c2patool v0.29.1, C2PA 2.x / 2.5 compatible)
@@ -56,6 +58,19 @@ class Settings(BaseSettings):
     sqs_analysis_queue_url: str = ""
     dynamodb_analysis_table: str = ""
     hf_secret_arn: str = ""
+
+    @model_validator(mode="after")
+    def _ensure_upload_token_secret(self) -> "Settings":
+        is_production_like = self.app_env != "development" or self.storage_backend == "aws"
+        if not self.upload_token_secret:
+            if is_production_like:
+                raise ValueError(
+                    "UPLOAD_TOKEN_SECRET must be explicitly configured outside local development."
+                )
+            self.upload_token_secret = secrets.token_urlsafe(32)
+        elif is_production_like and len(self.upload_token_secret) < 32:
+            raise ValueError("UPLOAD_TOKEN_SECRET must be at least 32 characters.")
+        return self
 
     @property
     def cors_origins_list(self) -> list[str]:
