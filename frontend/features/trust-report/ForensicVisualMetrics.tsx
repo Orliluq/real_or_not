@@ -95,12 +95,19 @@ export function ForensicVisualMetrics({ report }: ForensicVisualMetricsProps) {
       ? "skipped"
       : "partial";
 
-  const layers: Array<{ key: string; label: string; tone: LayerTone; statusText: string }> = [
+  const layers: Array<{
+    key: string;
+    label: string;
+    tone: LayerTone;
+    statusText: string;
+    hasEvidence: boolean;
+  }> = [
     {
       key: "binary",
       label: t.visuals.layerBinary,
       tone: "verified",
       statusText: `${file_overview.file_format} · ${t.visuals.statusVerified}`,
+      hasEvidence: true,
     },
     {
       key: "metadata",
@@ -108,6 +115,7 @@ export function ForensicVisualMetrics({ report }: ForensicVisualMetricsProps) {
       tone: metadataTone,
       statusText:
         t.metadata.statuses[metadata_report.metadata_status] || metadata_report.metadata_status,
+      hasEvidence: metadata_report.metadata_status !== "absent",
     },
     {
       key: "c2pa",
@@ -118,25 +126,31 @@ export function ForensicVisualMetrics({ report }: ForensicVisualMetricsProps) {
           ? t.visuals.statusSkipped
           : provenance_report.status === "VERIFIED CREDENTIALS"
           ? t.visuals.statusVerified
-          : provenance_report.status === "INVALID CREDENTIALS"
+          : provenance_report.status === "INVALID CREDENTIALS" ||
+            provenance_report.status === "UNSUPPORTED / ERROR"
           ? t.visuals.statusWarning
           : t.visuals.statusPartial,
+      hasEvidence:
+        provenance_report.status !== "NO CREDENTIALS FOUND" &&
+        provenance_report.status !== "UNSUPPORTED / ERROR",
     },
     {
       key: "integrity",
       label: t.visuals.layerIntegrity,
       tone: "verified",
       statusText: `SHA-256 · ${t.visuals.statusVerified}`,
+      hasEvidence: true,
     },
     {
       key: "ai",
       label: t.visuals.layerAi,
       tone: aiTone,
       statusText: t.ai.statuses[ai_analysis.status],
+      hasEvidence: ai_analysis.status === "COMPLETED",
     },
   ];
 
-  const activeLayersCount = layers.filter((l) => l.tone !== "skipped").length;
+  const activeLayersCount = layers.filter((l) => l.hasEvidence).length;
   const ringRadius = 34;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - activeLayersCount / 5);
