@@ -38,4 +38,4 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 
 app = create_app()
-handler = Mangum(app, lifespan="off")
+handler = Mangum(app, lifespan="off", api_gateway_base_path=get_settings().api_gateway_base_path)

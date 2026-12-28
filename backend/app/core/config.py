@@ -57,6 +57,7 @@ class Settings(BaseSettings):
 
     # AWS Configuration
     aws_region: str = "us-east-1"
+    api_gateway_base_path: str = "/"
     s3_upload_bucket: str = ""
     sqs_analysis_queue_url: str = ""
     dynamodb_analysis_table: str = ""

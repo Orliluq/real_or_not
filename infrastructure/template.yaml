@@ -180,6 +180,7 @@ Resources:
       Environment:
         Variables:
           APP_ENV: !Ref Environment
+          API_GATEWAY_BASE_PATH: !Sub '/${Environment}'
           STORAGE_BACKEND: aws
           QUEUE_BACKEND: aws
           DB_BACKEND: aws
