@@ -150,21 +150,30 @@ def extract_metadata(data: bytes, detected_format: str, mime_type: str) -> Metad
     camera_make: str | None = None
     camera_model: str | None = None
     software: str | None = None
+    decoded_xmp_blobs: list[bytes] = []
 
     with Image.open(io.BytesIO(data)) as img:
         width, height = img.size
         color_mode = img.mode
         iptc = _extract_iptc_basic(img)
 
-        # PNG / WebP textual chunks (skip raw XMP/EXIF/ICC blobs already parsed & redacted separately)
+        # PNG / WebP textual chunks (route XMP chunks to _extract_xmp so compressed PNG XMP is
+        # parsed & redacted without ever leaking raw XML into Container:* fields)
         for info_k, info_v in img.info.items():
             key_low = str(info_k).lower()
-            if key_low in {"exif", "icc_profile", "photoshop", "xmp"} or "xmp" in key_low or "exif" in key_low:
+            if "xmp" in key_low:
+                if isinstance(info_v, bytes):
+                    decoded_xmp_blobs.append(info_v)
+                elif isinstance(info_v, str):
+                    decoded_xmp_blobs.append(info_v.encode("utf-8", errors="ignore"))
+                continue
+            if key_low in {"exif", "icc_profile", "photoshop"} or "exif" in key_low:
                 continue
             if isinstance(info_v, (str, int, float)):
                 if isinstance(info_v, str):
                     val_low = info_v.lower()
                     if "<x:xmpmeta" in val_low or "<rdf:rdf" in val_low:
+                        decoded_xmp_blobs.append(info_v.encode("utf-8", errors="ignore"))
                         continue
                 if _is_gps_key(info_k):
                     has_gps = True
@@ -240,7 +249,10 @@ def extract_metadata(data: bytes, detected_format: str, mime_type: str) -> Metad
         except Exception:
             warnings.append("EXIF metadata block appears malformed or partially unreadable.")
 
-    xmp_data, xmp_gps, xmp_serial, xmp_warnings = _extract_xmp(data)
+    xmp_source = b"\n".join(decoded_xmp_blobs) if decoded_xmp_blobs else data
+    xmp_data, xmp_gps, xmp_serial, xmp_warnings = _extract_xmp(xmp_source)
+    if not xmp_data and not xmp_gps and not xmp_serial and not xmp_warnings and decoded_xmp_blobs:
+        xmp_data, xmp_gps, xmp_serial, xmp_warnings = _extract_xmp(data)
     has_gps = has_gps or xmp_gps
     has_serial = has_serial or xmp_serial
     warnings.extend(xmp_warnings)
