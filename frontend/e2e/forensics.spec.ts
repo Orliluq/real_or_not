@@ -147,6 +147,22 @@ test.describe("REAL OR NOT? — End-to-End Forensics Lab", () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto("/");
       await expect(page.getByRole("heading", { name: "REAL OR NOT?" })).toBeVisible();
+      const overviewPanel = page.getByTestId("lab-overview-panel");
+      await expect(overviewPanel).toBeVisible();
+
+      const uploaderForm = page.locator("form").first();
+      const panelBox = await overviewPanel.boundingBox();
+      const uploaderBox = await uploaderForm.boundingBox();
+      expect(panelBox).not.toBeNull();
+      expect(uploaderBox).not.toBeNull();
+      if (panelBox && uploaderBox) {
+        if (vp.width >= 1024) {
+          expect(panelBox.x).toBeGreaterThan(uploaderBox.x + uploaderBox.width - 10);
+        } else {
+          expect(panelBox.y).toBeGreaterThanOrEqual(uploaderBox.y + uploaderBox.height - 4);
+        }
+      }
+
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth
       );
