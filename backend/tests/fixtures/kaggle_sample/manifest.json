@@ -1,0 +1,51 @@
+{
+  "dataset": "shivamardeshna/real-and-fake-images-dataset-for-image-forensics",
+  "subset": "Data Set 1",
+  "split": "test",
+  "seed": 42,
+  "cost": "zero (local forensic pipeline only)",
+  "files": [
+    {
+      "label": "real",
+      "file": "real/real_01.jpg",
+      "original_name": "real_4680.jpg",
+      "size_bytes": 4417,
+      "sha256": "64f71db392abc7b31719456b11b603551136a193444b7e59b9f00678ff81231b"
+    },
+    {
+      "label": "real",
+      "file": "real/real_02.jpg",
+      "original_name": "real_427.jpg",
+      "size_bytes": 15099,
+      "sha256": "5ef7a48c29f159805269e035912709620444d62cb2124bbe2acfcbf48228b932"
+    },
+    {
+      "label": "real",
+      "file": "real/real_03.jpg",
+      "original_name": "real_3571.jpg",
+      "size_bytes": 10495,
+      "sha256": "3671f1d80af738cb729cef853131e366350356e0b573fda991da94816a2669b0"
+    },
+    {
+      "label": "fake",
+      "file": "fake/fake_01.jpg",
+      "original_name": "fake_5069.jpg",
+      "size_bytes": 11601,
+      "sha256": "0f9a1d85c640d3bd398b8b2f013b8c73042bcd58f37f566cdf681fbf69680800"
+    },
+    {
+      "label": "fake",
+      "file": "fake/fake_02.jpg",
+      "original_name": "fake_910.jpg",
+      "size_bytes": 9305,
+      "sha256": "50ff168288dd58aab23ad56bd3b54a474d7bddb683b9d4793acaf726e0385552"
+    },
+    {
+      "label": "fake",
+      "file": "fake/fake_03.jpg",
+      "original_name": "HGKDW16C07.jpg",
+      "size_bytes": 29027,
+      "sha256": "e8efa5af755b8e60c6c5c0a982e4848a2ae29516d929a97d5a2fba4f80b38328"
+    }
+  ]
+}

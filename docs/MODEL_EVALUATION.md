@@ -48,3 +48,28 @@ Both primary SigLIP2 candidates were benchmarked live against `https://router.hu
 - **Not a probability of truth**: The raw softmax score (`0.0–1.0`) reflects relative class activation on the model's training distribution, never a universal probability that an image is real or AI-generated.
 - **Overfitting & Distribution Shift**: Users have reported overfitting on some real-world image distributions; heavy JPEG compression, screenshots, cropping, or newer generators can degrade accuracy.
 - **Consent & Non-Negotiable Principle**: Inference runs **only** when the user checks the explicit opt-in consent box. Its output is presented as one experimental signal alongside C2PA, metadata, and SHA-256—never as a standalone verdict.
+
+---
+
+## Reproducible Kaggle Forensics Dataset Harness (Zero-Cost Local Verification)
+
+To verify the full forensic pipeline at **$0 cost** (no AWS or Hugging Face API calls required), the repository integrates the public Kaggle dataset `shivamardeshna/real-and-fake-images-dataset-for-image-forensics` in two ways:
+
+1. **Curated offline sample (`backend/tests/fixtures/kaggle_sample/`)**: 6 lightweight JPEG images (`3 real` + `3 fake`, `78.1 KiB` total) plus `manifest.json` with SHA-256 hashes, exercised automatically by `pytest` (`backend/tests/test_kaggle_eval.py`) and ready to drag-and-drop directly into the web UI.
+2. **On-demand `kagglehub` evaluation script (`backend/scripts/eval_kaggle_forensics.py`)**: downloads the full dataset into local cache without committing multi-gigabyte binaries to Git and runs a stratified sample through binary validation, EXIF/XMP/IPTC metadata extraction, `c2patool v0.29.1`, and SHA-256 hashing (`--with-ai` remains disabled by default to avoid API costs).
+
+```bash
+# Zero-cost verification on the bundled 6-image sample
+cd backend
+python scripts/eval_kaggle_forensics.py --dataset-dir tests/fixtures/kaggle_sample --limit-per-class 3
+
+# Zero-cost verification on a larger stratified sample via kagglehub (20 images)
+python scripts/eval_kaggle_forensics.py --subset "Data Set 1" --split test --limit-per-class 10 --seed 42
+```
+
+### Observed Local Baseline (`Data Set 1 / test`, 20 stratified samples, seed `42`, $0 cost)
+- **Binary validation**: `20/20` valid JPEGs
+- **SHA-256 uniqueness**: `20` unique digests (`0` duplicates)
+- **Metadata**: `20/20` `minimal` (typical of web/dataset JPEGs stripped of camera EXIF)
+- **C2PA (`c2patool v0.29.1`)**: `20/20` `NO CREDENTIALS FOUND` (confirms absence of C2PA does not imply fabrication)
+- **AI Detection**: `20/20` `AI_DETECTION_SKIPPED_BY_USER` (opt-in disabled by default)
