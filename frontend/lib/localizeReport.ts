@@ -31,7 +31,7 @@ const METADATA_EXPLANATIONS_ES: Record<string, string> = {
   minimal:
     "El archivo conserva solo metadatos técnicos mínimos; no se encontraron campos extensos de cámara o historial de edición.",
   likely_stripped:
-    "No se detectaron bloques EXIF, XMP ni IPTC; es habitual que plataformas web o apps de mensajería eliminen estos metadatos al recomprimir.",
+    "Los metadatos parecen haber sido eliminados o re-codificados (habitual tras subir o reenviar imágenes en redes sociales o mensajería), aunque aún puedan conservarse campos parciales.",
   unavailable:
     "No se pudieron extraer metadatos legibles de este archivo.",
 };
@@ -82,11 +82,15 @@ const DOES_NOT_PROVE_MAP_ES: Array<[RegExp, string]> = [
 const AI_LIMITATIONS_MAP_ES: Array<[RegExp, string]> = [
   [
     /not a universal probability|not authenticity probabilities|softmax/i,
-    "El puntaje crudo del modelo no es una probabilidad universal de autenticidad ni de generación por IA.",
+    "El modelo devuelve un puntaje relativo sobre su distribución de entrenamiento, no una probabilidad universal de que la imagen sea real o generada por IA.",
   ],
   [
-    /false positives|false negatives|overfitting|distribution/i,
-    "Puede producir falsos positivos o falsos negativos ante compresión JPEG intensa, capturas de pantalla, recortes o generadores nuevos.",
+    /compression|cropping|screenshots|false positives|false negatives/i,
+    "La compresión, recortes, capturas de pantalla, edición intensa o generadores nuevos pueden producir falsos positivos y falsos negativos.",
+  ],
+  [
+    /overfitting|corroborate|out-of-distribution/i,
+    "Se ha reportado sobreajuste ocasional en fotografías fuera de distribución; corrobora siempre con señales de procedencia (C2PA) y metadatos.",
   ],
   [
     /experimental|sole evidence|standalone/i,
@@ -140,6 +144,12 @@ export function localizeAISignalDescription(
     case "AI_DETECTION_UNAVAILABLE":
       return "El proveedor externo de inferencia no estuvo disponible temporalmente; el resto de módulos forenses se completaron con normalidad.";
     case "COMPLETED": {
+      if (
+        /inconclusive/i.test(ai.signal_description) ||
+        (typeof ai.raw_model_score === "number" && ai.raw_model_score < 0.6)
+      ) {
+        return "Señal experimental no concluyente (puntaje crudo < 0.60); no apunta con claridad hacia contenido sintético ni no sintético.";
+      }
       const cls = (ai.predicted_class || "").toLowerCase();
       if (cls === "hum" || cls === "human" || cls === "real") {
         return "Señal experimental del modelo consistente con imagen no sintética (sujeta a las limitaciones del clasificador).";
