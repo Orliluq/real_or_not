@@ -3,6 +3,11 @@
 import React from "react";
 import { Cpu } from "lucide-react";
 import { StatusBadge, type BadgeTone } from "@/components/StatusBadge";
+import {
+  formatModelVersion,
+  localizeAILimitation,
+  localizeAISignalDescription,
+} from "@/lib/localizeReport";
 import { usePreferences } from "@/lib/preferences";
 import type { AIDetectionResult, AIDetectionStatus } from "@/types/analysis";
 
@@ -22,12 +27,12 @@ function aiTone(status: AIDetectionStatus): BadgeTone {
 }
 
 export function AIDetectionCard({ ai }: AIDetectionCardProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
 
   return (
     <section
       aria-label={t.ai.sectionAria}
-      className="rounded-2xl border border-navy/15 dark:border-slate-700/80 bg-white dark:bg-[#111C2E] p-6 shadow-sm flex flex-col justify-between transition-colors"
+      className="min-w-0 overflow-hidden rounded-2xl border border-navy/15 dark:border-slate-700/80 bg-white dark:bg-[#111C2E] p-6 shadow-sm flex flex-col justify-between transition-colors"
     >
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -52,17 +57,17 @@ export function AIDetectionCard({ ai }: AIDetectionCardProps) {
         </div>
 
         <p className="mt-4 text-sm font-medium text-navy dark:text-slate-200">
-          {ai.signal_description}
+          {localizeAISignalDescription(ai, locale)}
         </p>
 
         {ai.error_reason ? (
-          <p className="mt-2 rounded-lg border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-950 dark:text-amber-200">
+          <p className="mt-2 rounded-lg border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-950 dark:text-amber-200 break-words">
             {ai.error_reason}
           </p>
         ) : null}
 
         <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-cream-soft dark:bg-[#17253B] border border-navy/10 dark:border-slate-800 p-4 text-xs">
-          <div>
+          <div className="min-w-0">
             <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
               {t.ai.model}
             </dt>
@@ -70,23 +75,27 @@ export function AIDetectionCard({ ai }: AIDetectionCardProps) {
               {ai.model_id || t.ai.notConfigured}
             </dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
               {t.ai.versionProvider}
             </dt>
-            <dd className="mt-0.5 font-mono font-medium text-navy dark:text-slate-100">
-              {ai.model_version || "—"} · {ai.inference_provider || "—"}
+            <dd
+              data-testid="ai-version-provider"
+              title={ai.model_version || undefined}
+              className="mt-0.5 font-mono font-medium text-navy dark:text-slate-100 break-all"
+            >
+              {formatModelVersion(ai.model_version)} · {ai.inference_provider || "—"}
             </dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
               {t.ai.predictedClass}
             </dt>
-            <dd className="mt-0.5 font-mono font-semibold text-navy dark:text-slate-100">
+            <dd className="mt-0.5 font-mono font-semibold text-navy dark:text-slate-100 break-words">
               {ai.predicted_class || "—"}
             </dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
               {t.ai.rawModelScore}
             </dt>
@@ -137,7 +146,7 @@ export function AIDetectionCard({ ai }: AIDetectionCardProps) {
           </p>
           <ul className="mt-1.5 space-y-1 text-xs text-navy-muted dark:text-slate-400 list-disc pl-4">
             {ai.limitations.slice(0, 3).map((lim, i) => (
-              <li key={i}>{lim}</li>
+              <li key={i}>{localizeAILimitation(lim, locale)}</li>
             ))}
           </ul>
         </div>

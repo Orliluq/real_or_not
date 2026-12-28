@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp, Shield } from "lucide-react";
 import { StatusBadge, type BadgeTone } from "@/components/StatusBadge";
+import { localizeC2PAExplanation, localizeC2PASpecNote } from "@/lib/localizeReport";
 import { usePreferences } from "@/lib/preferences";
 import type { C2PAResult, C2PAStatus } from "@/types/analysis";
 
@@ -26,13 +27,13 @@ function c2paTone(status: C2PAStatus): BadgeTone {
 }
 
 export function C2PACard({ c2pa }: C2PACardProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const [expanded, setExpanded] = useState(false);
 
   return (
     <section
       aria-label={t.c2pa.sectionAria}
-      className="rounded-2xl border border-navy/15 dark:border-slate-700/80 bg-white dark:bg-[#111C2E] p-6 shadow-sm flex flex-col justify-between transition-colors"
+      className="min-w-0 overflow-hidden rounded-2xl border border-navy/15 dark:border-slate-700/80 bg-white dark:bg-[#111C2E] p-6 shadow-sm flex flex-col justify-between transition-colors"
     >
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -57,12 +58,12 @@ export function C2PACard({ c2pa }: C2PACardProps) {
         </div>
 
         <p className="mt-4 text-sm leading-relaxed text-navy dark:text-slate-200">
-          {c2pa.explanation}
+          {localizeC2PAExplanation(c2pa, locale)}
         </p>
 
         {c2pa.manifest_present ? (
           <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-cream-soft dark:bg-[#17253B] border border-navy/10 dark:border-slate-800 p-4 text-xs">
-            <div>
+            <div className="min-w-0">
               <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
                 {t.c2pa.claimGenerator}
               </dt>
@@ -70,7 +71,7 @@ export function C2PACard({ c2pa }: C2PACardProps) {
                 {c2pa.claim_generator || t.c2pa.notSpecified}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
                 {t.c2pa.signerIssuer}
               </dt>
@@ -80,7 +81,7 @@ export function C2PACard({ c2pa }: C2PACardProps) {
                   t.c2pa.unavailable}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
                 {t.c2pa.signatureValidation}
               </dt>
@@ -92,7 +93,7 @@ export function C2PACard({ c2pa }: C2PACardProps) {
                   : t.c2pa.sigUnverified}
               </dd>
             </div>
-            <div>
+            <div className="min-w-0">
               <dt className="font-mono uppercase text-navy-muted dark:text-slate-400">
                 {t.c2pa.trustChain}
               </dt>
@@ -183,7 +184,7 @@ export function C2PACard({ c2pa }: C2PACardProps) {
       </div>
 
       <p className="mt-4 pt-3 border-t border-navy/10 dark:border-slate-800 text-xs leading-relaxed text-navy-muted dark:text-slate-400">
-        {c2pa.spec_note}
+        {localizeC2PASpecNote(c2pa, locale)}
       </p>
     </section>
   );

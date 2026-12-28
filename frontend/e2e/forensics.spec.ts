@@ -101,6 +101,30 @@ test.describe("REAL OR NOT? — End-to-End Forensics Lab", () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^real-or-not-report-[a-f0-9]{12}\.json$/);
 
+    // Verify Version / Provider stays strictly within the AI Detection card (no overflow)
+    const aiCard = page.getByRole("region", { name: "Experimental AI-Generated Image Detection" });
+    const versionDd = page.getByTestId("ai-version-provider");
+    const aiCardBox = await aiCard.boundingBox();
+    const versionBox = await versionDd.boundingBox();
+    expect(aiCardBox).not.toBeNull();
+    expect(versionBox).not.toBeNull();
+    if (aiCardBox && versionBox) {
+      expect(versionBox.x + versionBox.width).toBeLessThanOrEqual(
+        aiCardBox.x + aiCardBox.width + 1
+      );
+    }
+
+    // Switch to Spanish on the results dashboard and verify dynamic report translations
+    await page.getByTestId("lang-es").click();
+    await expect(page.getByText(/Reporte de Confianza/i).first()).toBeVisible();
+    await expect(
+      page.getByText(/Detección externa con IA omitida porque no se marcó/i)
+    ).toBeVisible();
+    await expect(
+      page.getByText(/SHA-256 identifica de forma exacta los bytes originales/i)
+    ).toBeVisible();
+    await page.getByTestId("lang-en").click();
+
     // Clear & delete results returns to uploader
     await page.getByRole("button", { name: /Clear & delete results/i }).click();
     await expect(page.getByRole("button", { name: "ANALYZE AN IMAGE" })).toBeVisible();

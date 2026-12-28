@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Check, Copy, Fingerprint } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatBytes } from "@/lib/format";
+import { localizeIntegrityExplanation } from "@/lib/localizeReport";
 import { usePreferences } from "@/lib/preferences";
 import type { IntegrityResult } from "@/types/analysis";
 
@@ -12,7 +13,7 @@ interface IntegrityCardProps {
 }
 
 export function IntegrityCard({ integrity }: IntegrityCardProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -28,7 +29,7 @@ export function IntegrityCard({ integrity }: IntegrityCardProps) {
   return (
     <section
       aria-label={t.integrity.sectionAria}
-      className="rounded-2xl border border-navy/15 dark:border-slate-700/80 bg-white dark:bg-[#111C2E] p-6 shadow-sm flex flex-col justify-between transition-colors"
+      className="min-w-0 overflow-hidden rounded-2xl border border-navy/15 dark:border-slate-700/80 bg-white dark:bg-[#111C2E] p-6 shadow-sm flex flex-col justify-between transition-colors"
     >
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -89,7 +90,7 @@ export function IntegrityCard({ integrity }: IntegrityCardProps) {
       </div>
 
       <p className="mt-4 text-xs leading-relaxed text-navy-muted dark:text-slate-400">
-        {integrity.explanation}
+        {localizeIntegrityExplanation(integrity.explanation, locale)}
       </p>
     </section>
   );
