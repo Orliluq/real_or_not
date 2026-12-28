@@ -18,6 +18,7 @@ frontend/coverage/
 frontend/playwright-report/
 frontend/test-results/
 npm-debug.log*
+*.tsbuildinfo
 
 # AWS SAM
 .aws-sam/
@@ -28,6 +29,7 @@ samconfig.toml
 .env.local
 .env.*.local
 *.pem
+!backend/tests/fixtures/trust/anchors.pem
 *.key
 
 # OS / Editors
