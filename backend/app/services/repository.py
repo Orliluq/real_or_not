@@ -335,6 +335,9 @@ class DynamoDBAnalysisRepository(AnalysisRepository):
         item = resp.get("Item")
         if not item:
             return None
+        expires_at = item.get("expires_at")
+        if expires_at is not None and int(expires_at) < int(time.time()):
+            return None
         return self._normalize_item(item)
 
     def claim_for_processing(self, analysis_id: str) -> bool:
